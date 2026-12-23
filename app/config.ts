@@ -18,11 +18,12 @@ export const SITE_URL =
 
 /**
  * RED "ORDER ONLINE" buttons go here.
- * Switch to "https://order.thesoyachaapco.in" once that is live.
+ * Default: our own menu, https://order.thesoyachaapco.in/order
  */
 // Tejas 17 Dec: our own photo menu (https://order.thesoyachaapco.in/order) once Railway variable
 // NEXT_PUBLIC_ORDER_URL is set to it; until then the Petpooja storefront.
-export const ORDER_URL = (process.env.NEXT_PUBLIC_ORDER_URL || "").trim() || "https://order.thesoyachaapco.com";
+// 23 Dec: every Order Online link now goes to our own menu by default (the variable can still override it).
+export const ORDER_URL = (process.env.NEXT_PUBLIC_ORDER_URL || "").trim() || "https://order.thesoyachaapco.in/order";
 
 /** Our ordering backend, for live dish photos and ids (app/lib/dishes.ts). Railway variable ORDERING_API_URL; "off" = don't use. */
 const rawApi = (process.env.ORDERING_API_URL ?? "https://config.thesoyachaapco.in").trim().replace(/\/$/, "");

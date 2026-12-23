@@ -147,7 +147,7 @@ function ChaliCard({ live, link, minTemp, onClose }: { live: Live | null; link: 
     <div className="fixed inset-0 z-[80] flex items-end justify-center p-3 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="chali-title">
       <div className="ch-fade absolute inset-0 bg-black/65 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
 
-      <div className="ch-pop relative flex max-h-[92dvh] w-full max-w-[26rem] flex-col overflow-hidden rounded-[1.75rem] bg-char-2 bg-[radial-gradient(120%_60%_at_50%_0%,rgba(206,48,39,.22)_0%,transparent_60%)] text-cream shadow-[0_30px_80px_-20px_rgba(0,0,0,.8)] ring-1 ring-white/10">
+      <div className="ch-pop relative flex max-h-[92dvh] w-full max-w-[26rem] lg:max-w-[36rem] flex-col overflow-hidden rounded-[1.75rem] bg-char-2 bg-[radial-gradient(120%_60%_at_50%_0%,rgba(206,48,39,.22)_0%,transparent_60%)] text-cream shadow-[0_30px_80px_-20px_rgba(0,0,0,.8)] ring-1 ring-white/10">
         {/* fairy lights */}
         <svg viewBox="0 0 400 24" className="pointer-events-none absolute inset-x-0 top-0 h-6 w-full" preserveAspectRatio="none" aria-hidden>
           <path d="M0 4 Q50 18 100 6 T200 6 T300 6 T400 4" stroke="#3b0b13" strokeWidth="1.2" fill="none" />
@@ -335,8 +335,11 @@ export default function ChaliMascot({
 
   const close = useCallback(() => {
     setOpen(false);
-    btnRef.current?.focus();
-  }, []);
+    // Hand focus back to the big Santa (accessibility). The driving Santa doesn't take it back,
+    // otherwise it would stay parked after the pop-up closes.
+    if (isMini) btnRef.current?.blur();
+    else btnRef.current?.focus();
+  }, [isMini]);
 
   useEffect(() => {
     if (!open) return;
@@ -362,8 +365,8 @@ export default function ChaliMascot({
         @keyframes chDrive{from{transform:translateX(calc(-100% - 2rem))}to{transform:translateX(calc(100vw + 2rem))}}
         .ch-drive{animation:chDrive 16s linear infinite}
         @media (min-width:1024px){.ch-drive{animation-duration:22s}}
-        .ch-drive:hover,.ch-drive:focus-within,.ch-drive.ch-paused{animation-play-state:paused}
-        .ch-drive:hover .ch-bounce,.ch-drive:focus-within .ch-bounce{animation-play-state:paused}
+        .ch-drive:hover,.ch-drive:has(:focus-visible),.ch-drive.ch-paused{animation-play-state:paused}
+        .ch-drive:hover .ch-bounce,.ch-drive:has(:focus-visible) .ch-bounce{animation-play-state:paused}
         .ch-twinkle{animation:chTwinkle 1.6s ease-in-out infinite}
         .ch-bubble{animation:chBubble 2.4s ease-in-out infinite}
         .ch-fade{animation:chFade .25s ease-out}
@@ -373,12 +376,16 @@ export default function ChaliMascot({
 
       {isMini ? (
         <div
-          className={`pointer-events-none fixed inset-x-0 z-[54] transition-[opacity,transform] duration-500 ease-[cubic-bezier(.22,1,.36,1)] lg:bottom-5 ${
+          className={`pointer-events-none fixed inset-x-0 z-[54] transition-[opacity,transform,bottom] duration-500 ease-[cubic-bezier(.22,1,.36,1)] ${
             hasBottomBar ? "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]" : "bottom-[max(1rem,env(safe-area-inset-bottom))]"
-          } ${onHome && !pastHero ? "translate-y-6 opacity-0" : "translate-y-0 opacity-100"}`}
+          } ${
+            // Phones: hidden on the landing screen (the big Santa is there). Laptop: shown on the landing screen too,
+            // driving just above the red scrolling strip.
+            onHome && !pastHero ? "translate-y-6 opacity-0 lg:bottom-[clamp(2.9rem,6dvh,3.6rem)] lg:translate-y-0 lg:opacity-100" : "translate-y-0 opacity-100 lg:bottom-5"
+          }`}
         >
           {/* drives left → right across the screen in a loop; stops while hovered, focused or open */}
-          <div className={`ch-drive w-fit ${onHome && !pastHero ? "" : "pointer-events-auto"} ${open ? "ch-paused" : ""}`}>
+          <div className={`ch-drive w-fit ${onHome && !pastHero ? "lg:pointer-events-auto" : "pointer-events-auto"} ${open ? "ch-paused" : ""}`}>
           <button
             ref={btnRef}
             type="button"
