@@ -359,19 +359,26 @@ export default function ChaliMascot({
         @keyframes chFade{from{opacity:0}}
         @keyframes chPop{from{opacity:0;transform:translateY(24px) scale(.97)}}
         .ch-bounce{transform-origin:50% 90%;animation:chBounce 1.6s ease-in-out infinite}
+        @keyframes chDrive{from{transform:translateX(calc(-100% - 2rem))}to{transform:translateX(calc(100vw + 2rem))}}
+        .ch-drive{animation:chDrive 16s linear infinite}
+        @media (min-width:1024px){.ch-drive{animation-duration:22s}}
+        .ch-drive:hover,.ch-drive:focus-within,.ch-drive.ch-paused{animation-play-state:paused}
+        .ch-drive:hover .ch-bounce,.ch-drive:focus-within .ch-bounce{animation-play-state:paused}
         .ch-twinkle{animation:chTwinkle 1.6s ease-in-out infinite}
         .ch-bubble{animation:chBubble 2.4s ease-in-out infinite}
         .ch-fade{animation:chFade .25s ease-out}
         .ch-pop{animation:chPop .38s cubic-bezier(.22,1,.36,1)}
-        @media (prefers-reduced-motion: reduce){.ch-bounce,.ch-twinkle,.ch-bubble,.ch-pop,.ch-fade{animation:none}}
+        @media (prefers-reduced-motion: reduce){.ch-drive{animation:none;margin-left:1rem}.ch-bounce,.ch-twinkle,.ch-bubble,.ch-pop,.ch-fade{animation:none}}
       `}</style>
 
       {isMini ? (
         <div
-          className={`fixed left-3 z-[54] transition-all duration-500 ease-[cubic-bezier(.22,1,.36,1)] lg:bottom-6 lg:left-6 ${
+          className={`pointer-events-none fixed inset-x-0 z-[54] transition-[opacity,transform] duration-500 ease-[cubic-bezier(.22,1,.36,1)] lg:bottom-5 ${
             hasBottomBar ? "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]" : "bottom-[max(1rem,env(safe-area-inset-bottom))]"
-          } ${onHome && !pastHero ? "pointer-events-none translate-y-6 opacity-0" : "translate-y-0 opacity-100"}`}
+          } ${onHome && !pastHero ? "translate-y-6 opacity-0" : "translate-y-0 opacity-100"}`}
         >
+          {/* drives left → right across the screen in a loop; stops while hovered, focused or open */}
+          <div className={`ch-drive w-fit ${onHome && !pastHero ? "" : "pointer-events-auto"} ${open ? "ch-paused" : ""}`}>
           <button
             ref={btnRef}
             type="button"
@@ -380,12 +387,13 @@ export default function ChaliMascot({
               track("chali", "mascot-mini");
             }}
             aria-haspopup="dialog"
-            aria-label={`Check the Chali Meter${minTemp != null ? `: ${Math.round(minTemp)}°C tonight` : ""}`}
+            aria-label={`Catch me if you can! Chali Meter${minTemp != null ? `: ${Math.round(minTemp)}°C tonight` : ""}. Tap for tonight's price`}
             className="group relative block w-[4.75rem] cursor-pointer outline-none lg:w-[6.5rem]"
           >
-            {/* label: shows on hover (laptop) */}
-            <span className="pointer-events-none absolute bottom-full left-1/2 mb-1 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-full bg-cream px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-chaap-red opacity-0 shadow-[0_6px_16px_-6px_rgba(0,0,0,.6)] transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
-              ❄ Check the Chali Meter
+            {/* speech bubble: "Catch me if you can" while driving; once caught (hovered) it invites the click */}
+            <span className="ch-bubble pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-cream px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-chaap-red shadow-[0_6px_16px_-6px_rgba(0,0,0,.6)] lg:text-[11.5px]">
+              <span className="group-hover:hidden group-focus-visible:hidden">Catch me if you can!</span>
+              <span className="hidden group-hover:inline group-focus-visible:inline">❄ You got me! Tap for tonight&apos;s price</span>
             </span>
             {/* little snowflake badge so it reads as tappable on phones */}
             <span
@@ -400,6 +408,7 @@ export default function ChaliMascot({
             </span>
             <span className="pointer-events-none absolute inset-0 rounded-2xl ring-cream/70 group-focus-visible:ring-2" />
           </button>
+          </div>
         </div>
       ) : (
       <div className={className}>
@@ -426,10 +435,10 @@ export default function ChaliMascot({
               <span className="-my-0.5 -ml-1.5 mr-1.5 inline-flex items-center rounded-full bg-chaap-red px-2 py-0.5 text-cream lg:-ml-2">
                 ❄ {Math.round(minTemp)}°C
               </span>
-              Check the Chali Meter
+              Click for tonight&apos;s price
             </>
           ) : (
-            "❄ Check the Chali Meter"
+            "❄ Click for tonight's price"
           )}
         </span>
         <span className="block transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-[1.04] group-focus-visible:scale-[1.04]">
