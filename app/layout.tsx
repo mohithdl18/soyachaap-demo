@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Analytics from "./components/Analytics";
-import { SITE_URL } from "./config";
+import ChaliMascot from "./components/ChaliMascot";
+import { ORDERING_API_URL, SITE_URL } from "./config";
 import "./globals.css";
 
 const anton = localFont({ src: "./fonts/Anton-Regular.woff2", weight: "400", variable: "--font-anton", display: "swap" });
@@ -45,6 +46,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${anton.variable} ${inter.variable}`}>
       <body className="font-sans antialiased">
         {children}
+        {/* small sticky Chali Meter Santa on every page (bottom-left) */}
+        <ChaliMascot variant="mini" api={ORDERING_API_URL} />
         <Analytics />
       </body>
     </html>

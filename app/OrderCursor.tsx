@@ -15,6 +15,7 @@ export default function OrderCursor() {
   const [visible, setVisible] = useState(false);
   const [pressed, setPressed] = useState(false);
   const [overLink, setOverLink] = useState(false);
+  const [label, setLabel] = useState<string | null>(null);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px) and (pointer: fine)");
@@ -52,6 +53,8 @@ export default function OrderCursor() {
       const t = e.target as HTMLElement;
       setVisible(!!t.closest("[data-click-order]"));
       setOverLink(!!t.closest("a, button"));
+      // elements can ask for their own badge text, e.g. the Chali Meter Santa: data-cursor-label="Check the Chali Meter"
+      setLabel(t.closest("[data-cursor-label]")?.getAttribute("data-cursor-label") ?? null);
     };
     const onLeave = () => setVisible(false);
     const onDown = () => setPressed(true);
@@ -87,7 +90,8 @@ export default function OrderCursor() {
 
   if (!enabled) return null;
 
-  const scale = pressed ? 0.85 : overLink ? 0.62 : 1;
+  // a labelled element keeps the badge full size so its text stays readable
+  const scale = pressed ? 0.85 : label ? 1 : overLink ? 0.62 : 1;
 
   return (
     <div
@@ -104,13 +108,25 @@ export default function OrderCursor() {
           <defs>
             <path id="cursor-circ" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0" />
           </defs>
-          <text className="fill-cream font-display text-[19px] uppercase tracking-[0.28em]">
-            <textPath href="#cursor-circ">Order online · Hot off the tandoor ·</textPath>
-          </text>
+          {label ? (
+            <text className="fill-cream font-display text-[18px] uppercase" textLength="452" lengthAdjust="spacing">
+              <textPath href="#cursor-circ">{`${label} · ${label} ·`}</textPath>
+            </text>
+          ) : (
+            <text className="fill-cream font-display text-[19px] uppercase tracking-[0.28em]">
+              <textPath href="#cursor-circ">Order online · Hot off the tandoor ·</textPath>
+            </text>
+          )}
         </svg>
-        <svg viewBox="0 0 24 24" fill="none" className="relative h-1/4 w-1/4 transition-transform duration-300" style={{ transform: overLink ? "rotate(0deg)" : "rotate(-45deg)" }}>
-          <path d="M4 12h15m0 0-6-6m6 6-6 6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        {label ? (
+          <svg viewBox="0 0 24 24" fill="none" className="relative h-[30%] w-[30%]" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+            <path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" fill="none" className="relative h-1/4 w-1/4 transition-transform duration-300" style={{ transform: overLink ? "rotate(0deg)" : "rotate(-45deg)" }}>
+            <path d="M4 12h15m0 0-6-6m6 6-6 6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
       </div>
     </div>
   );

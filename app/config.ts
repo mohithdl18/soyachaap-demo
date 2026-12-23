@@ -231,5 +231,15 @@ export const CHALI = {
   options: ["Tandoori", "Afghani", "Malai", "Achari"],
   rule: "One plate per phone number at the Chali Meter price.",
   firstOrder: { kicker: "First time here?", big: "30% off", small: "your first online order" },
+  /**
+   * Thermometer in the pop-up: today's minimum temperature at the outlet, fetched when the site opens.
+   * Uses the Chali Meter feed's number when it has one (so it always matches the price), otherwise Open-Meteo.
+   * NOTE: Open-Meteo's free API is for non-commercial use. For a business site, take their paid plan
+   * (then add &apikey=... to weatherUrl) or have the ordering backend supply the number.
+   */
+  weatherUrl:
+    "https://api.open-meteo.com/v1/forecast?latitude=12.8846&longitude=77.5912&daily=temperature_2m_min&timezone=Asia%2FKolkata&forecast_days=1",
+  thermoLabel: "Current min temp",
+  thermoPlace: "Arekere, Bengaluru",
   footer: ["Arekere, Bannerghatta Road · 11:30 AM to 12:45 AM", "Delivery from ₹40 · Prices exclude 5% GST"],
 };

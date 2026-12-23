@@ -1,7 +1,6 @@
 import OrderCursor from "./OrderCursor";
 import About from "./components/About";
 import { ORDERING_API_URL } from "./config";
-import ChaliMeter from "./components/ChaliMeter";
 import FloatingBar from "./components/FloatingBar";
 import Footer from "./components/Footer";
 import Gallery from "./components/Gallery";
@@ -20,7 +19,9 @@ export default function Home() {
       <RestaurantSchema />
       <OrderCursor />
       <FloatingBar />
-      <ChaliMeter api={ORDERING_API_URL} />
+      {/* The blue ChaliMeter card is switched off: tonight's temperature now shows as a small tag on the Santa
+          mascot (ChaliMascot.tsx). To bring the card back: import ChaliMeter from "./components/ChaliMeter" and
+          render <ChaliMeter api={ORDERING_API_URL} /> here. */}
       <main className="relative bg-char">
         {/* 1. Hero stays pinned... */}
         <HeroStage>

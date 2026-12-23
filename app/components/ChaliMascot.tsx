@@ -6,6 +6,7 @@
 // ChaliMeter.tsx is untouched; this component only reads the same feed.
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { CHALI, ORDER_URL, OPEN_IN_NEW_TAB } from "../config";
 import { track } from "../lib/track";
@@ -55,35 +56,85 @@ function WxIcon({ kind }: { kind: string }) {
   const c = "h-7 w-7 lg:h-8 lg:w-8";
   if (kind === "snow")
     return (
-      <svg viewBox="0 0 24 24" className={c} fill="none" stroke="#7FD3FF" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+      <svg viewBox="0 0 24 24" className={c} fill="none" stroke="#f7ede2" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
         <path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2" />
       </svg>
     );
   if (kind === "rain")
     return (
       <svg viewBox="0 0 24 24" className={c} fill="none" aria-hidden>
-        <path d="M7 15a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.6 1.6A3.5 3.5 0 0 1 17 15Z" fill="#cfd8e3" />
-        <path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3" stroke="#7FD3FF" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M7 15a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.6 1.6A3.5 3.5 0 0 1 17 15Z" fill="#d8ccc0" />
+        <path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3" stroke="#f7ede2" strokeWidth="1.8" strokeLinecap="round" />
       </svg>
     );
   if (kind === "cloud-sun")
     return (
       <svg viewBox="0 0 24 24" className={c} fill="none" aria-hidden>
-        <circle cx="15.5" cy="8.5" r="4.5" fill="#F5C518" />
-        <path d="M6 19a3.6 3.6 0 0 1-.5-7.2 5 5 0 0 1 9.7 1.4A3 3 0 0 1 15 19Z" fill="#e8edf3" />
+        <circle cx="15.5" cy="8.5" r="4.5" fill="#fbbf24" />
+        <path d="M6 19a3.6 3.6 0 0 1-.5-7.2 5 5 0 0 1 9.7 1.4A3 3 0 0 1 15 19Z" fill="#e9dfd4" />
       </svg>
     );
   return (
     <svg viewBox="0 0 24 24" className={c} fill="none" aria-hidden>
-      <circle cx="12" cy="12" r="5" fill="#F5C518" />
-      <path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="#F5C518" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="12" cy="12" r="5" fill="#fbbf24" />
+      <path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="#fbbf24" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
+  );
+}
+
+/* ───────────────────────── analog thermometer ───────────────────────── */
+
+const T_MIN = 10, T_MAX = 32; // scale of the thermometer (°C)
+
+function Thermometer({ temp }: { temp: number }) {
+  const [level, setLevel] = useState(0);
+  useEffect(() => {
+    const t = setTimeout(() => setLevel(Math.max(0.04, Math.min(1, (temp - T_MIN) / (T_MAX - T_MIN)))), 120);
+    return () => clearTimeout(t);
+  }, [temp]);
+  const top = 10, bottom = 104; // tube inside, in SVG units
+  const h = (bottom - top) * level;
+  const ticks = [10, 15, 20, 25, 30];
+  return (
+    <div className="mx-auto mt-4 flex w-fit items-center gap-4 rounded-2xl border border-white/10 bg-black/25 py-3 pl-3 pr-6 text-left">
+      <svg viewBox="0 0 56 140" className="h-[7.5rem] w-auto shrink-0" aria-hidden>
+        {/* scale */}
+        {ticks.map((t) => {
+          const y = bottom - ((t - T_MIN) / (T_MAX - T_MIN)) * (bottom - top);
+          return (
+            <g key={t}>
+              <line x1="34" x2="40" y1={y} y2={y} stroke="#f7ede2" strokeOpacity=".55" strokeWidth="1.2" />
+              <text x="43" y={y + 3} fontSize="8" fill="#f7ede2" fillOpacity=".6" fontFamily="Inter, system-ui, sans-serif">{t}</text>
+            </g>
+          );
+        })}
+        {[12.5, 17.5, 22.5, 27.5].map((t) => {
+          const y = bottom - ((t - T_MIN) / (T_MAX - T_MIN)) * (bottom - top);
+          return <line key={t} x1="34" x2="37" y1={y} y2={y} stroke="#f7ede2" strokeOpacity=".3" strokeWidth="1" />;
+        })}
+        {/* glass */}
+        <rect x="16" y="4" width="14" height="108" rx="7" fill="#f7ede2" fillOpacity=".08" stroke="#f7ede2" strokeOpacity=".45" strokeWidth="1.5" />
+        <circle cx="23" cy="120" r="13" fill="#f7ede2" fillOpacity=".08" stroke="#f7ede2" strokeOpacity=".45" strokeWidth="1.5" />
+        {/* mercury */}
+        <circle cx="23" cy="120" r="9.5" fill="#ce3027" />
+        <rect x="19.5" width="7" rx="3.5" fill="#ce3027" y={bottom - h} height={h + 12} style={{ transition: "y 1.2s cubic-bezier(.22,1,.36,1), height 1.2s cubic-bezier(.22,1,.36,1)" }} />
+        <circle cx="20" cy="116" r="2.6" fill="#fff" fillOpacity=".45" />
+      </svg>
+      <div>
+        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-cream/60">{CHALI.thermoLabel}</p>
+        <p className="font-display text-[3.25rem] leading-none text-cream">
+          {Math.round(temp)}
+          <span className="align-top text-[1.6rem] text-chaap-red">°C</span>
+        </p>
+        <p className="mt-1 text-xs text-cream/50">{CHALI.thermoPlace}</p>
+      </div>
+    </div>
   );
 }
 
 /* ───────────────────────── the card ───────────────────────── */
 
-function ChaliCard({ live, link, onClose }: { live: Live | null; link: string; onClose: () => void }) {
+function ChaliCard({ live, link, minTemp, onClose }: { live: Live | null; link: string; minTemp: number | null; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     closeRef.current?.focus();
@@ -96,7 +147,7 @@ function ChaliCard({ live, link, onClose }: { live: Live | null; link: string; o
     <div className="fixed inset-0 z-[80] flex items-end justify-center p-3 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="chali-title">
       <div className="ch-fade absolute inset-0 bg-black/65 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
 
-      <div className="ch-pop relative flex max-h-[92dvh] w-full max-w-[26rem] flex-col overflow-hidden rounded-[1.75rem] bg-[#7a1424] text-cream shadow-[0_30px_80px_-20px_rgba(0,0,0,.8)] ring-1 ring-white/10">
+      <div className="ch-pop relative flex max-h-[92dvh] w-full max-w-[26rem] flex-col overflow-hidden rounded-[1.75rem] bg-char-2 bg-[radial-gradient(120%_60%_at_50%_0%,rgba(206,48,39,.22)_0%,transparent_60%)] text-cream shadow-[0_30px_80px_-20px_rgba(0,0,0,.8)] ring-1 ring-white/10">
         {/* fairy lights */}
         <svg viewBox="0 0 400 24" className="pointer-events-none absolute inset-x-0 top-0 h-6 w-full" preserveAspectRatio="none" aria-hidden>
           <path d="M0 4 Q50 18 100 6 T200 6 T300 6 T400 4" stroke="#3b0b13" strokeWidth="1.2" fill="none" />
@@ -120,20 +171,21 @@ function ChaliCard({ live, link, onClose }: { live: Live | null; link: string; o
           {/* header */}
           <div className="relative px-5 pb-4 pt-8 text-center">
             <SantaAuto className="mx-auto -mb-1 w-[8.5rem]" />
-            <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.24em] text-[#F5C518]/90">❄ Chali Meter · ಚಳಿ</p>
-            <h2 id="chali-title" className="mt-1.5 font-display text-[2rem] uppercase leading-[1] tracking-wide text-[#F5C518]">
-              {CHALI.title}
+            <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.24em] text-chaap-red">❄ Chali Meter · ಚಳಿ</p>
+            <h2 id="chali-title" className="mt-1.5 font-display text-[2rem] uppercase leading-[1] tracking-wide text-cream">
+              {CHALI.title.split(" ").slice(0, -1).join(" ")} <span className="text-chaap-red">{CHALI.title.split(" ").slice(-1)}</span>
             </h2>
-            <p className="mt-2 text-[0.95rem] font-semibold text-cream">{CHALI.tagline}</p>
+            <p className="mt-2 text-[0.95rem] font-medium text-cream/75">{CHALI.tagline}</p>
+            {minTemp && <Thermometer temp={minTemp} />}
           </div>
 
           {/* meter */}
-          <div className="mx-4 rounded-2xl border-2 border-[#F5C518] bg-[#141010] p-3 shadow-[inset_0_2px_10px_rgba(0,0,0,.6)]">
+          <div className="mx-4 rounded-2xl border border-white/10 bg-black/35 p-3 shadow-[inset_0_2px_10px_rgba(0,0,0,.5)]">
             <div className="grid grid-cols-4 divide-x divide-white/10">
               {CHALI.forecast.map((f) => (
                 <div key={f.temp} className="flex flex-col items-center gap-1.5 px-1 py-1.5">
                   <WxIcon kind={f.icon} />
-                  <span className="text-[0.8rem] font-bold text-[#7FD3FF]">{f.temp}</span>
+                  <span className="text-[0.8rem] font-semibold text-cream/60">{f.temp}</span>
                   <span className="font-display text-[1.45rem] leading-none text-cream">{f.price}</span>
                 </div>
               ))}
@@ -148,33 +200,33 @@ function ChaliCard({ live, link, onClose }: { live: Live | null; link: string; o
                 <span className="h-2 w-2 animate-pulse rounded-full bg-[#ff4d4d]" />
                 Tonight in Arekere{live.now != null ? `, ${Math.round(live.now)}°C now` : ""}
               </span>
-              <span className="whitespace-nowrap font-display text-xl text-[#F5C518]">
+              <span className="whitespace-nowrap font-display text-xl text-cream">
                 {live.low}°C = ₹{live.price} <s className="font-sans text-xs font-medium text-cream/50">₹{live.mrpMax ?? live.mrp}</s>
               </span>
             </div>
           )}
 
           {/* pick your tikka */}
-          <div className="mt-4 bg-cream px-5 py-4 text-center text-[#7a1424]">
+          <div className="mt-4 bg-cream px-5 py-4 text-center text-char">
             <p className="font-display text-[1.35rem] uppercase leading-none tracking-wide">
-              Pick your tikka · {CHALI.pieces}
+              Pick your tikka · <span className="text-chaap-red">{CHALI.pieces}</span>
             </p>
             <ul className="mt-3 flex flex-wrap justify-center gap-1.5">
               {CHALI.options.map((o) => (
-                <li key={o} className="rounded-full bg-[#7a1424] px-3 py-1 text-[0.82rem] font-bold text-cream">{o}</li>
+                <li key={o} className="rounded-full bg-chaap-red px-3 py-1 text-[0.82rem] font-bold text-cream">{o}</li>
               ))}
             </ul>
-            <p className="mt-2.5 text-[0.78rem] font-medium text-[#7a1424]/80">{CHALI.rule}</p>
+            <p className="mt-2.5 text-[0.78rem] font-medium text-char/65">{CHALI.rule}</p>
           </div>
 
           {/* first order */}
-          <div className="flex items-center justify-between gap-3 bg-[#F5C518] px-5 py-3.5 text-[#7a1424]">
+          <div className="flex items-center justify-between gap-3 bg-chaap-red px-5 py-3.5 text-cream">
             <div>
               <p className="text-[0.72rem] font-extrabold uppercase tracking-[0.14em]">{CHALI.firstOrder.kicker}</p>
               <p className="font-display text-[2rem] uppercase leading-none">{CHALI.firstOrder.big}</p>
               <p className="text-[0.82rem] font-semibold">{CHALI.firstOrder.small}</p>
             </div>
-            <svg viewBox="0 0 24 24" className="h-11 w-11 shrink-0" fill="none" stroke="#7a1424" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
+            <svg viewBox="0 0 24 24" className="h-11 w-11 shrink-0 opacity-70" fill="none" stroke="#f7ede2" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
               <path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2M4 9.5l.5 3.2-3 1.3M20 9.5l-.5 3.2 3 1.3" />
             </svg>
           </div>
@@ -207,10 +259,29 @@ function ChaliCard({ live, link, onClose }: { live: Live | null; link: string; o
 
 /* ───────────────────────── mascot button + pop-up ───────────────────────── */
 
-export default function ChaliMascot({ api = "", className = "", bubble = "top" }: { api?: string; className?: string; bubble?: "top" | "top-right" }) {
+export default function ChaliMascot({
+  api = "",
+  className = "",
+  bubble = "top",
+  variant = "hero",
+}: {
+  api?: string;
+  className?: string;
+  bubble?: "top" | "top-right";
+  /** "hero": big Santa on the landing screen. "mini": small sticky Santa on every page (bottom-left). */
+  variant?: "hero" | "mini";
+}) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const isMini = variant === "mini";
+  const onHome = pathname === "/";
+  // Pages with a phone order bar along the bottom: lift the mini Santa above it.
+  const hasBottomBar = onHome || pathname === "/privacy" || pathname === "/terms";
+  // Home page: the big Santa is on the landing screen, so the mini one waits until that's scrolled away.
+  const [pastHero, setPastHero] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [live, setLive] = useState<Live | null>(null);
+  const [weatherMin, setWeatherMin] = useState<number | null>(null);
   const [preview, setPreview] = useState("");
   const btnRef = useRef<HTMLButtonElement>(null);
 
@@ -231,6 +302,36 @@ export default function ChaliMascot({ api = "", className = "", bubble = "top" }
       .then((j: Live) => setLive(j?.show ? j : null))
       .catch(() => undefined);
   }, [api]);
+
+  // Today's minimum temperature at the outlet, checked as soon as the site opens (cached for 30 minutes).
+  useEffect(() => {
+    const CK = "tscc-min-temp";
+    try {
+      const c = JSON.parse(sessionStorage.getItem(CK) ?? "null");
+      if (c && Date.now() - c.at < 30 * 60_000 && typeof c.v === "number") { setWeatherMin(c.v); return; }
+    } catch { /* ignore */ }
+    fetch(CHALI.weatherUrl)
+      .then((r) => r.json())
+      .then((j) => {
+        const v = j?.daily?.temperature_2m_min?.[0];
+        if (typeof v === "number") {
+          setWeatherMin(v);
+          try { sessionStorage.setItem(CK, JSON.stringify({ v, at: Date.now() })); } catch { /* ignore */ }
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
+  // The Chali Meter feed's own number wins, so the thermometer always matches tonight's price.
+  const minTemp = live?.low ?? weatherMin;
+
+  useEffect(() => {
+    if (!isMini || !onHome) return;
+    const on = () => setPastHero(window.scrollY > window.innerHeight * 0.75);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, [isMini, onHome]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -265,6 +366,42 @@ export default function ChaliMascot({ api = "", className = "", bubble = "top" }
         @media (prefers-reduced-motion: reduce){.ch-bounce,.ch-twinkle,.ch-bubble,.ch-pop,.ch-fade{animation:none}}
       `}</style>
 
+      {isMini ? (
+        <div
+          className={`fixed left-3 z-[54] transition-all duration-500 ease-[cubic-bezier(.22,1,.36,1)] lg:bottom-6 lg:left-6 ${
+            hasBottomBar ? "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]" : "bottom-[max(1rem,env(safe-area-inset-bottom))]"
+          } ${onHome && !pastHero ? "pointer-events-none translate-y-6 opacity-0" : "translate-y-0 opacity-100"}`}
+        >
+          <button
+            ref={btnRef}
+            type="button"
+            onClick={() => {
+              setOpen(true);
+              track("chali", "mascot-mini");
+            }}
+            aria-haspopup="dialog"
+            aria-label={`Check the Chali Meter${minTemp != null ? `: ${Math.round(minTemp)}°C tonight` : ""}`}
+            className="group relative block w-[4.75rem] cursor-pointer outline-none lg:w-[6.5rem]"
+          >
+            {/* label: shows on hover (laptop) */}
+            <span className="pointer-events-none absolute bottom-full left-1/2 mb-1 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-full bg-cream px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-chaap-red opacity-0 shadow-[0_6px_16px_-6px_rgba(0,0,0,.6)] transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+              ❄ Check the Chali Meter
+            </span>
+            {/* little snowflake badge so it reads as tappable on phones */}
+            <span
+              className={`pointer-events-none absolute -right-2 -top-1 z-10 grid place-items-center rounded-full bg-chaap-red text-cream shadow-lg ring-2 ring-char ${
+                minTemp != null ? "h-6 px-2 font-display text-[13px] tracking-wide lg:h-7 lg:text-[15px]" : "h-6 w-6 text-[12px] lg:h-7 lg:w-7"
+              }`}
+            >
+              {minTemp != null ? `${Math.round(minTemp)}°C` : "❄"}
+            </span>
+            <span className="block transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-[1.06]">
+              <SantaAuto className="w-full drop-shadow-[0_8px_14px_rgba(0,0,0,.55)]" />
+            </span>
+            <span className="pointer-events-none absolute inset-0 rounded-2xl ring-cream/70 group-focus-visible:ring-2" />
+          </button>
+        </div>
+      ) : (
       <div className={className}>
       <button
         ref={btnRef}
@@ -274,16 +411,26 @@ export default function ChaliMascot({ api = "", className = "", bubble = "top" }
           track("chali", "mascot");
         }}
         aria-haspopup="dialog"
-        aria-label="Chali Meter: the colder Bengaluru gets, the less you pay. Open details"
+        aria-label={`Chali Meter${minTemp != null ? `: ${Math.round(minTemp)}°C tonight` : ""}. The colder Bengaluru gets, the less you pay. Open details`}
+        data-cursor-label="Check the Chali Meter"
         className="group relative block w-full cursor-pointer outline-none"
       >
         {/* speech bubble */}
         <span
-          className={`ch-bubble pointer-events-none absolute z-10 whitespace-nowrap rounded-full bg-[#F5C518] px-2.5 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-[#7a1424] shadow-[0_6px_16px_-6px_rgba(0,0,0,.6)] lg:px-3 lg:text-[11.5px] ${
+          className={`ch-bubble pointer-events-none absolute z-10 whitespace-nowrap rounded-full bg-cream px-2.5 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-chaap-red shadow-[0_6px_16px_-6px_rgba(0,0,0,.6)] lg:px-3 lg:text-[11.5px] ${
             bubble === "top-right" ? "-top-6 right-1" : "-top-6 left-1/2 -translate-x-1/2"
           }`}
         >
-          ❄ Check the Chali Meter
+          {minTemp != null ? (
+            <>
+              <span className="-my-0.5 -ml-1.5 mr-1.5 inline-flex items-center rounded-full bg-chaap-red px-2 py-0.5 text-cream lg:-ml-2">
+                ❄ {Math.round(minTemp)}°C
+              </span>
+              Check the Chali Meter
+            </>
+          ) : (
+            "❄ Check the Chali Meter"
+          )}
         </span>
         <span className="block transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-[1.04] group-focus-visible:scale-[1.04]">
           <SantaAuto priority className="w-full drop-shadow-[0_10px_18px_rgba(0,0,0,.5)]" />
@@ -291,8 +438,9 @@ export default function ChaliMascot({ api = "", className = "", bubble = "top" }
         <span className="pointer-events-none absolute inset-0 rounded-3xl ring-cream/70 group-focus-visible:ring-2" />
       </button>
       </div>
+      )}
 
-      {mounted && open && createPortal(<ChaliCard live={live} link={chaliOrderLink(preview)} onClose={close} />, document.body)}
+      {mounted && open && createPortal(<ChaliCard live={live} link={chaliOrderLink(preview)} minTemp={minTemp} onClose={close} />, document.body)}
     </>
   );
 }
